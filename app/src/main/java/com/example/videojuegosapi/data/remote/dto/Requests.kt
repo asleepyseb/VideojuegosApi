@@ -1,6 +1,9 @@
+
 package com.example.videojuegosapi.data.remote.dto
 
-data class LoginRequest (
+import com.google.gson.annotations.SerializedName
+
+data class LoginRequest(
     val email: String,
     val password: String
 )
@@ -14,16 +17,26 @@ data class RegisterRequest(
 data class GameRequest(
     val nombre: String,
     val descripcion: String,
+
+    @SerializedName("anio_lanzamiento")
     val anioLanzamiento: Int,
-    val precio: Int,
+
+    val precio: Double,
     val activo: Boolean = true,
+
+    @SerializedName("desarrollador_id")
     val desarrolladorId: Int,
+
+    @SerializedName("genero_id")
     val generoId: Int
 )
 
-data class DeveloperRequest (
+data class DeveloperRequest(
     val nombre: String,
     val pais: String,
+
+    @SerializedName("anio_fundacion")
     val anioFundacion: Int,
+
     val activo: Boolean = true
 )
