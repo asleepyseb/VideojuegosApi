@@ -1,6 +1,7 @@
 package com.example.videojuegosapi.ui.navigation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,58 +22,99 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.example.videojuegosapi.di.AppContainer
 import com.example.videojuegosapi.ui.components.MyGamesBottomBar
+import com.example.videojuegosapi.ui.screens.Games.GameListScreen
+import com.example.videojuegosapi.ui.screens.LoginRoute
+import com.example.videojuegosapi.ui.screens.ProfileRoute
+import com.example.videojuegosapi.ui.screens.RegisterRoute
+import com.example.videojuegosapi.ui.screens.SplashRoute
 import com.example.videojuegosapi.ui.screens.Developers.detail.DeveloperDetailRoute
 import com.example.videojuegosapi.ui.screens.Developers.detail.DevelopersDetailViewModel
 import com.example.videojuegosapi.ui.screens.Developers.form.DeveloperFormRoute
 import com.example.videojuegosapi.ui.screens.Developers.form.DeveloperFormViewModel
 import com.example.videojuegosapi.ui.screens.Developers.list.DevelopersListRoute
 import com.example.videojuegosapi.ui.screens.Developers.list.DevelopersListViewModel
+import com.example.videojuegosapi.ui.viewmodel.GameViewModel
+import com.example.videojuegosapi.ui.viewmodel.GameViewModelFactory
+import com.example.videojuegosapi.ui.viewmodel.LoginViewModel
+import com.example.videojuegosapi.ui.viewmodel.ProfileViewModel
+import com.example.videojuegosapi.ui.viewmodel.RegisterViewModel
+import com.example.videojuegosapi.ui.viewmodel.SplashViewModel
+import kotlinx.coroutines.flow.firstOrNull
 
 @Composable
 fun MyGamesNavigation(
     container: AppContainer,
-    startDestination: AppKey = AppKey.DevelopersListKey,
+    startDestination: AppKey = AppKey.SplashKey,
 ) {
     val navigator = rememberNavigator(startDestination = startDestination)
+    val homeDestination = TopLevelDestination.entries.first().key
 
     NavDisplay(
         backStack = navigator.backStack,
         onBack = { navigator.goBack() },
         entryProvider = entryProvider {
             entry<AppKey.SplashKey> {
-                PlaceholderScreen(
-                    title = "MyGames",
-                    subtitle = "Pantalla Splash pendiente",
-                    actionLabel = "Continuar a Desarrolladoras",
-                    onAction = { navigator.replaceRoot(AppKey.DevelopersListKey) },
+                val vm: SplashViewModel = viewModel {
+                    SplashViewModel(
+                        hasSavedToken = { !container.tokenManager.token.firstOrNull().isNullOrBlank() },
+                    )
+                }
+                SplashRoute(
+                    viewModel = vm,
+                    onNavigateToHome = { navigator.replaceRoot(homeDestination) },
+                    onNavigateToLogin = { navigator.replaceRoot(AppKey.LoginKey) },
                 )
             }
 
             entry<AppKey.LoginKey> {
-                PlaceholderScreen(
-                    title = "Iniciar sesión",
-                    subtitle = "Módulo Login pendiente",
-                    actionLabel = "Entrar a Desarrolladoras",
-                    onAction = { navigator.replaceRoot(AppKey.DevelopersListKey) },
+                val vm: LoginViewModel = viewModel {
+                    LoginViewModel(container.authRepository)
+                }
+                LoginRoute(
+                    viewModel = vm,
+                    onLoginSuccess = { navigator.replaceRoot(homeDestination) },
+                    onNavigateToRegister = { navigator.navigateTo(AppKey.RegisterKey) },
                 )
             }
 
             entry<AppKey.RegisterKey> {
-                PlaceholderScreen(
-                    title = "Registro",
-                    subtitle = "Módulo Registro pendiente",
-                    actionLabel = "Volver a Login",
-                    onAction = { navigator.goBack() },
+                val vm: RegisterViewModel = viewModel {
+                    RegisterViewModel(container.authRepository)
+                }
+                RegisterRoute(
+                    viewModel = vm,
+                    onRegisterSuccess = { navigator.replaceRoot(homeDestination) },
+                    onNavigateToLogin = {
+                        if (!navigator.goBack()) {
+                            navigator.replaceRoot(AppKey.LoginKey)
+                        }
+                    },
                 )
             }
 
             entry<AppKey.GameListKey> {
-                PlaceholderScreen(
-                    title = "Videojuegos",
-                    subtitle = "En desarrollo por compañero",
-                    bottomBarKey = AppKey.GameListKey,
-                    onSelectTopLevel = { navigator.navigateTopLevel(it) },
+                val vm: GameViewModel = viewModel(
+                    factory = GameViewModelFactory(
+                        gameRepository = container.gameRepository,
+                        developerRepository = container.developerRepository,
+                    ),
                 )
+                Scaffold(
+                    bottomBar = {
+                        MyGamesBottomBar(
+                            currentKey = AppKey.GameListKey,
+                            onSelectDestination = { navigator.navigateTopLevel(it) },
+                        )
+                    },
+                ) { innerPadding ->
+                    Box(modifier = Modifier.padding(innerPadding)) {
+                        GameListScreen(
+                            viewModel = vm,
+                            onGameClick = { id -> navigator.navigateTo(AppKey.GameDetailKey(id)) },
+                            onAddGame = { navigator.navigateTo(AppKey.GameFormKey(null)) },
+                        )
+                    }
+                }
             }
 
             entry<AppKey.GameDetailKey> {
@@ -103,7 +145,7 @@ fun MyGamesNavigation(
                         navigator.navigateTo(AppKey.DeveloperDetailKey(id))
                     },
                     onNavigateToCreate = {
-                        navigator.navigateTo(AppKey.DeveloperFormKey(developerId = null))
+                        navigator.navigateTo(AppKey.DeveloperFormKey(null))
                     },
                     onSelectTopLevel = { navigator.navigateTopLevel(it) },
                 )
@@ -121,7 +163,7 @@ fun MyGamesNavigation(
                     viewModel = vm,
                     onBack = { navigator.goBack() },
                     onNavigateToEdit = { id ->
-                        navigator.navigateTo(AppKey.DeveloperFormKey(developerId = id))
+                        navigator.navigateTo(AppKey.DeveloperFormKey(id))
                     },
                 )
             }
@@ -141,11 +183,17 @@ fun MyGamesNavigation(
             }
 
             entry<AppKey.ProfileKey> {
-                PlaceholderScreen(
-                    title = "Mi Perfil",
-                    subtitle = "Módulo Perfil pendiente",
-                    bottomBarKey = AppKey.ProfileKey,
-                    onSelectTopLevel = { navigator.navigateTopLevel(it) },
+                val vm: ProfileViewModel = viewModel {
+                    ProfileViewModel(
+                        tokenManager = container.tokenManager,
+                        authRepository = container.authRepository,
+                    )
+                }
+                ProfileRoute(
+                    viewModel = vm,
+                    currentDestination = AppKey.ProfileKey,
+                    onNavigate = { navigator.navigateTopLevel(it) },
+                    onLogoutSuccess = { navigator.replaceRoot(AppKey.LoginKey) },
                 )
             }
         },
