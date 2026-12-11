@@ -1,5 +1,4 @@
-
-package com.example.videojuegosapi.ui.screens
+package com.example.videojuegosapi.ui.screens.Games
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
