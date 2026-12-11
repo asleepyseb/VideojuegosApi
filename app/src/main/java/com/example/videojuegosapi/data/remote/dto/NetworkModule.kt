@@ -3,13 +3,10 @@ package com.example.videojuegosapi.data.remote
 import com.example.videojuegosapi.BuildConfig
 import com.example.videojuegosapi.data.local.TokenManager
 import com.google.gson.FieldNamingPolicy
-import com.google.gson.Gson
 import com.google.gson.GsonBuilder
-import com.google.gson.JsonElement
 import com.google.gson.TypeAdapter
-import com.google.gson.TypeAdapterFactory
-import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import com.google.gson.stream.JsonWriter
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -26,9 +23,11 @@ object NetworkModule {
             else HttpLoggingInterceptor.Level.NONE
         }
 
+        val booleanAdapter = FlexibleBooleanAdapter()
         val gson = GsonBuilder()
             .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
-            .registerTypeAdapterFactory(DataUnwrapTypeAdapterFactory())
+            .registerTypeAdapter(Boolean::class.javaPrimitiveType, booleanAdapter)
+            .registerTypeAdapter(Boolean::class.javaObjectType, booleanAdapter)
             .create()
 
         val client = OkHttpClient.Builder()
@@ -47,26 +46,27 @@ object NetworkModule {
     }
 }
 
-private class DataUnwrapTypeAdapterFactory : TypeAdapterFactory {
-    override fun <T> create(gson: Gson, type: TypeToken<T>): TypeAdapter<T> {
-        val delegate = gson.getDelegateAdapter(this, type)
-        val elementAdapter = gson.getAdapter(JsonElement::class.java)
+private class FlexibleBooleanAdapter : TypeAdapter<Boolean>() {
+    override fun write(out: JsonWriter, value: Boolean?) {
+        if (value == null) out.nullValue() else out.value(value)
+    }
 
-        return object : TypeAdapter<T>() {
-            override fun write(out: JsonWriter, value: T) {
-                delegate.write(out, value)
+    override fun read(reader: JsonReader): Boolean {
+        return when (reader.peek()) {
+            JsonToken.NULL -> {
+                reader.nextNull()
+                false
             }
-
-            override fun read(input: JsonReader): T {
-                var element = elementAdapter.read(input)
-                if (element.isJsonObject) {
-                    val obj = element.asJsonObject
-                    if (obj.has("data") && !obj.has("access_token") && !obj.has("token")) {
-                        element = obj.get("data")
-                    }
-                }
-                return delegate.fromJsonTree(element)
+            JsonToken.BOOLEAN -> reader.nextBoolean()
+            JsonToken.NUMBER -> reader.nextInt() != 0
+            JsonToken.STRING -> {
+                val text = reader.nextString().trim()
+                text == "1" || text.equals("true", ignoreCase = true)
             }
-        }.nullSafe()
+            else -> {
+                reader.skipValue()
+                false
+            }
+        }
     }
 }
