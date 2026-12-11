@@ -32,6 +32,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.videojuegosapi.ui.components.ConfirmDialog
+import com.example.videojuegosapi.ui.components.ErrorView
+import com.example.videojuegosapi.ui.components.MyGamesBottomBar
+import com.example.videojuegosapi.ui.components.loadingView
+import com.example.videojuegosapi.ui.navigation.AppKey
 import com.example.videojuegosapi.ui.viewmodel.ProfileUiState
 import com.example.videojuegosapi.ui.viewmodel.ProfileViewModel
 
@@ -61,7 +66,7 @@ fun ProfileScreen(
     onLogout: () -> Unit, modifier: Modifier = Modifier){
     var showLogoutDialog by remember { mutableStateOf(false) }
     if (showLogoutDialog) {
-        ConfirmDialog(
+        ConfirmDialog (
             title = "Cerrar sesión",
             message = "¿Seguro que deseas salir de tu cuenta?",
             isDestructive = true,
@@ -73,15 +78,17 @@ fun ProfileScreen(
         )
     }
     Scaffold(topBar = { TopAppBar(title = { Text("Perfil") }) },
-        bottomBar = { MyGamesBottomBar(currentKey = currentDestination,
-            onSelectDestination = onNavigate)}) { innerPadding ->
+        bottomBar = {
+            MyGamesBottomBar(currentKey = currentDestination,
+                onSelectDestination = onNavigate)
+        }) { innerPadding ->
         HorizontalDivider()
         when {
             uiState.isLoading -> {
                 loadingView(modifier = Modifier.padding(innerPadding))
             }
             uiState.loadError != null || uiState.user == null -> {
-                errorView(message = "Error al cargar el perfil", onRetry = onRetry,
+                ErrorView(message = "Error al cargar el perfil", onRetry = onRetry,
                     modifier = Modifier.padding(innerPadding))
             }
             else -> {
