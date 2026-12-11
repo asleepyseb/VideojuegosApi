@@ -16,7 +16,7 @@ class AuthRepository (
         val result = safeApiCall { api.login(LoginRequest(email = email, password = password)) }
         return when (result) {
             is ApiResult.Success -> {
-                val user = result.data.user ?: UserDto(id= 0, name= email.substringBefore("@"), email= email)
+                val user = result.data.user ?: UserDto(id= 1, name= email.substringBefore("@"), email= email)
                 tokenManager.save(
                     token = result.data.resolvedToken,
                     userId = user.id,
@@ -62,7 +62,7 @@ class AuthRepository (
         }
     }
 
-    suspend fun getUser(id: Int): ApiResult<UserDto>{
-        return safeApiCall { api.getUser(id) }
+    suspend fun getUser(id: Int): ApiResult<UserDto> = safeApiCall {
+        api.getUser(id)
     }
 }

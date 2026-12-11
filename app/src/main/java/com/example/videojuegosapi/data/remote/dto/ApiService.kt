@@ -31,6 +31,9 @@ interface ApiService {
     @GET("users/{id}")
     suspend fun getUser(@Path("id") id: Int): UserDto
 
+    @GET("user")
+    suspend fun getUser(): UserDto
+
     @GET("videojuegos")
     suspend fun getGames(): List<GameDto>
 
@@ -63,4 +66,8 @@ interface ApiService {
 
     @GET("generos")
     suspend fun getGenres(): List<GenreDto>
+
+    @GET("user")
+    suspend fun getAuthenticatedUser(): UserDto
+
 }

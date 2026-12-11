@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -34,15 +33,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.videojuegosapi.ui.components.ConfirmDialog
 import com.example.videojuegosapi.ui.components.ErrorView
-import com.example.videojuegosapi.ui.components.MyGamesBottomBar
 import com.example.videojuegosapi.ui.components.loadingView
+import com.example.videojuegosapi.ui.components.MyGamesBottomBar
 import com.example.videojuegosapi.ui.navigation.AppKey
 import com.example.videojuegosapi.ui.viewmodel.ProfileUiState
 import com.example.videojuegosapi.ui.viewmodel.ProfileViewModel
 
 @Composable
-fun ProfileRoute(viewModel: ProfileViewModel, currentDestination: AppKey, onNavigate: (AppKey) -> Unit,
-                 onLogoutSuccess: () -> Unit){
+fun ProfileRoute(
+    viewModel: ProfileViewModel,
+    currentDestination: AppKey,
+    onNavigate: (AppKey) -> Unit,
+    onLogoutSuccess: () -> Unit,
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(uiState.isLoggedOut) {
         if (uiState.isLoggedOut) {
@@ -55,18 +58,24 @@ fun ProfileRoute(viewModel: ProfileViewModel, currentDestination: AppKey, onNavi
         currentDestination = currentDestination,
         onNavigate = onNavigate,
         onRetry = viewModel::loadProfile,
-        onLogout = viewModel::logout
+        onLogout = viewModel::logout,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
-    uiState: ProfileUiState, currentDestination: AppKey, onNavigate: (AppKey) -> Unit, onRetry: () -> Unit,
-    onLogout: () -> Unit, modifier: Modifier = Modifier){
+    uiState: ProfileUiState,
+    currentDestination: AppKey,
+    onNavigate: (AppKey) -> Unit,
+    onRetry: () -> Unit,
+    onLogout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var showLogoutDialog by remember { mutableStateOf(false) }
+
     if (showLogoutDialog) {
-        ConfirmDialog (
+        ConfirmDialog(
             title = "Cerrar sesión",
             message = "¿Seguro que deseas salir de tu cuenta?",
             isDestructive = true,
@@ -74,60 +83,86 @@ fun ProfileScreen(
                 showLogoutDialog = false
                 onLogout()
             },
-            onDismiss = { showLogoutDialog = false }
+            onDismiss = { showLogoutDialog = false },
         )
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("Perfil") }) },
+
+    Scaffold(
+        modifier = modifier,
+        topBar = { TopAppBar(title = { Text("Perfil") }) },
         bottomBar = {
-            MyGamesBottomBar(currentKey = currentDestination,
-                onSelectDestination = onNavigate)
-        }) { innerPadding ->
-        HorizontalDivider()
+            MyGamesBottomBar(
+                currentKey = currentDestination,
+                onSelectDestination = onNavigate,
+            )
+        },
+    ) { innerPadding ->
         when {
             uiState.isLoading -> {
                 loadingView(modifier = Modifier.padding(innerPadding))
             }
             uiState.loadError != null || uiState.user == null -> {
-                ErrorView(message = "Error al cargar el perfil", onRetry = onRetry,
-                    modifier = Modifier.padding(innerPadding))
+                ErrorView(
+                    message = uiState.loadError ?: "Error al cargar el perfil",
+                    onRetry = onRetry,
+                    modifier = Modifier.padding(innerPadding),
+                )
             }
             else -> {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        val user = uiState.user
-                        Spacer(modifier = Modifier.height(5.dp))
-                        ElevatedCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp)
+                val user = uiState.user
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(16.dp),
+                ) {
+                    ElevatedCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Column(modifier = Modifier.padding(5.dp),
-                                verticalArrangement = Arrangement.Center,
-                                horizontalAlignment = Alignment.CenterHorizontally
+                            Box(
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier.size(72.dp).clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(user.name.take(1).uppercase(),
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(5.dp))
-                                Text(user.name)
-                                Spacer(modifier = Modifier.height(5.dp))
-                                Text(user.email)
+                                Text(
+                                    text = user.name.take(1).uppercase(),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
                             }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = user.name,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = user.email,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Button(
-                            onClick = { !showLogoutDialog },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Cerrar sesión")
-                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = { showLogoutDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Cerrar sesión")
                     }
                 }
             }

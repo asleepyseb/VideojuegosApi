@@ -1,38 +1,28 @@
 package com.example.videojuegosapi.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.example.videojuegosapi.di.AppContainer
 import com.example.videojuegosapi.ui.components.MyGamesBottomBar
-import com.example.videojuegosapi.ui.screens.Games.GameListScreen
-import com.example.videojuegosapi.ui.screens.LoginRoute
-import com.example.videojuegosapi.ui.screens.ProfileRoute
-import com.example.videojuegosapi.ui.screens.RegisterRoute
-import com.example.videojuegosapi.ui.screens.SplashRoute
 import com.example.videojuegosapi.ui.screens.Developers.detail.DeveloperDetailRoute
 import com.example.videojuegosapi.ui.screens.Developers.detail.DevelopersDetailViewModel
 import com.example.videojuegosapi.ui.screens.Developers.form.DeveloperFormRoute
 import com.example.videojuegosapi.ui.screens.Developers.form.DeveloperFormViewModel
 import com.example.videojuegosapi.ui.screens.Developers.list.DevelopersListRoute
 import com.example.videojuegosapi.ui.screens.Developers.list.DevelopersListViewModel
+import com.example.videojuegosapi.ui.screens.GameDetailScreen
+import com.example.videojuegosapi.ui.screens.GameFormScreen
+import com.example.videojuegosapi.ui.screens.Games.GameListScreen
+import com.example.videojuegosapi.ui.screens.LoginRoute
+import com.example.videojuegosapi.ui.screens.ProfileRoute
+import com.example.videojuegosapi.ui.screens.RegisterRoute
+import com.example.videojuegosapi.ui.screens.SplashRoute
 import com.example.videojuegosapi.ui.viewmodel.GameViewModel
 import com.example.videojuegosapi.ui.viewmodel.GameViewModelFactory
 import com.example.videojuegosapi.ui.viewmodel.LoginViewModel
@@ -117,21 +107,34 @@ fun MyGamesNavigation(
                 }
             }
 
-            entry<AppKey.GameDetailKey> {
-                PlaceholderScreen(
-                    title = "Detalle de juego",
-                    subtitle = "En desarrollo por compañero",
-                    actionLabel = "Regresar",
-                    onAction = { navigator.goBack() },
+            entry<AppKey.GameDetailKey> { key ->
+                val vm: GameViewModel = viewModel(
+                    key = "game_detail_${key.gameId}",
+                    factory = GameViewModelFactory(
+                        gameRepository = container.gameRepository,
+                        developerRepository = container.developerRepository,
+                    ),
+                )
+                GameDetailScreen(
+                    gameId = key.gameId,
+                    viewModel = vm,
+                    onBack = { navigator.goBack() },
+                    onEdit = { id -> navigator.navigateTo(AppKey.GameFormKey(id)) },
                 )
             }
 
-            entry<AppKey.GameFormKey> {
-                PlaceholderScreen(
-                    title = "Formulario de juego",
-                    subtitle = "En desarrollo por compañero",
-                    actionLabel = "Regresar",
-                    onAction = { navigator.goBack() },
+            entry<AppKey.GameFormKey> { key ->
+                val vm: GameViewModel = viewModel(
+                    key = "game_form_${key.gameId ?: "new"}",
+                    factory = GameViewModelFactory(
+                        gameRepository = container.gameRepository,
+                        developerRepository = container.developerRepository,
+                    ),
+                )
+                GameFormScreen(
+                    viewModel = vm,
+                    gameId = key.gameId,
+                    onBack = { navigator.goBack() },
                 )
             }
 
@@ -198,50 +201,4 @@ fun MyGamesNavigation(
             }
         },
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlaceholderScreen(
-    title: String,
-    subtitle: String,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-    bottomBarKey: AppKey? = null,
-    onSelectTopLevel: ((AppKey) -> Unit)? = null,
-) {
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text(text = title) })
-        },
-        bottomBar = {
-            if (bottomBarKey != null && onSelectTopLevel != null) {
-                MyGamesBottomBar(
-                    currentKey = bottomBarKey,
-                    onSelectDestination = onSelectTopLevel,
-                )
-            }
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (actionLabel != null && onAction != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = onAction) {
-                    Text(text = actionLabel)
-                }
-            }
-        }
-    }
 }
