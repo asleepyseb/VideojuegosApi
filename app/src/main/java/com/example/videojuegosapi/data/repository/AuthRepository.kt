@@ -61,4 +61,8 @@ class AuthRepository (
             is ApiResult.Error -> result
         }
     }
+
+    suspend fun getUser(id: Int): ApiResult<UserDto>{
+        return safeApiCall { api.getUser(id) }
+    }
 }

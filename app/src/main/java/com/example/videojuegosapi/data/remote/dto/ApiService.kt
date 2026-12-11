@@ -9,6 +9,7 @@ import com.example.videojuegosapi.data.remote.dto.GenreDto
 import com.example.videojuegosapi.data.remote.dto.LoginRequest
 import com.example.videojuegosapi.data.remote.dto.MessageResponse
 import com.example.videojuegosapi.data.remote.dto.RegisterRequest
+import com.example.videojuegosapi.data.remote.dto.UserDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -26,6 +27,9 @@ interface ApiService {
 
     @POST("logout")
     suspend fun logout(): MessageResponse
+
+    @GET("users/{id}")
+    suspend fun getUser(@Path("id") id: Int): UserDto
 
     @GET("videojuegos")
     suspend fun getGames(): List<GameDto>
